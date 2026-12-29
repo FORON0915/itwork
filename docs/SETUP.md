@@ -6,8 +6,8 @@
 
 - [x] 레포 만들기 (Private로 시작)
 - [x] 스타터 파일을 `main`에 push
-- [ ] Public으로 전환 (Vercel 연결 전, 실명 표기는 정리 완료)
-- [ ] 팀원 4명을 Collaborator로 초대
+- [x] Public으로 전환
+- [x] 팀원 4명을 Collaborator로 초대
 - [ ] Settings > Rules에서 `main` 보호: PR 필수, 승인 1명, CI의 `check` 통과 필수
 - [ ] Settings > General에서 Squash merging만 허용, 머지 후 브랜치 자동 삭제
 
@@ -15,9 +15,9 @@ Public을 권하는 이유: Vercel 무료(Hobby) 요금제는 비공개 레포�
 
 ## 2. Supabase
 
-- [ ] 새 프로젝트 만들기 (리전: Seoul)
-- [ ] SQL Editor에 `supabase/migrations/20261229000000_init.sql` 전체를 붙여넣고 **한 번만** 실행
-- [ ] Table Editor에 테이블 9개가 보이고 모두 RLS가 켜져 있는지 확인
+- [x] 새 프로젝트 만들기 (리전: Seoul)
+- [x] SQL Editor에 `supabase/migrations/20261229000000_init.sql` 전체를 붙여넣고 **한 번만** 실행
+- [x] Table Editor에 테이블 9개가 보이고 모두 RLS가 켜져 있는지 확인
 - [ ] Project Settings > API Keys에서 Publishable key와 Secret key 확인
 - [ ] Authentication > URL Configuration에 `http://localhost:3000/**` 추가 (배포 후 배포 주소도 추가)
 
@@ -35,10 +35,12 @@ Public을 권하는 이유: Vercel 무료(Hobby) 요금제는 비공개 레포�
 
 ## 5. Vercel
 
-- [ ] GitHub 레포 Import
-- [ ] Environment Variables에 `.env.example`의 항목 모두 등록 (`NEXT_PUBLIC_SITE_URL`은 배포 주소)
+Vercel의 GitHub 연결은 사용하지 않습니다. `main`에 합쳐지면 `.github/workflows/deploy.yml`이 배포합니다.
+
+- [ ] Vercel(`itwork-team2`)에서 토큰을 만들어 GitHub 레포의 Actions 시크릿 `VERCEL_TOKEN`으로 등록
+- [ ] Actions > "Vercel 배포" > Run workflow (첫 실행 때 `itwork` 프로젝트가 만들어짐)
+- [ ] Vercel 프로젝트의 Environment Variables에 `.env.example` 항목 등록 (`NEXT_PUBLIC_SITE_URL`은 배포 주소) 후 다시 실행
 - [ ] 배포 주소를 Supabase URL Configuration과 README에 추가
-- [ ] 팀원이 연 PR에도 미리보기 배포가 생기는지 확인
 
 ## 6. 팀 공유
 
