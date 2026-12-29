@@ -18,8 +18,8 @@ Public을 권하는 이유: Vercel 무료(Hobby) 요금제는 비공개 레포�
 - [x] 새 프로젝트 만들기 (리전: Seoul)
 - [x] SQL Editor에 `supabase/migrations/20261229000000_init.sql` 전체를 붙여넣고 **한 번만** 실행
 - [x] Table Editor에 테이블 9개가 보이고 모두 RLS가 켜져 있는지 확인
-- [ ] Project Settings > API Keys에서 Publishable key와 Secret key 확인
-- [ ] Authentication > URL Configuration에 `http://localhost:3000/**` 추가 (배포 후 배포 주소도 추가)
+- [x] Project Settings > API Keys에서 Publishable key와 Secret key 확인
+- [x] Authentication > URL Configuration에 `http://localhost:3000/**` 추가 (배포 후 배포 주소도 추가)
 
 실행 전에 `docs/ERD.md`의 "팀에서 확정할 것"을 먼저 합의하면 다시 고칠 일이 줄어듭니다.
 
@@ -37,10 +37,10 @@ Public을 권하는 이유: Vercel 무료(Hobby) 요금제는 비공개 레포�
 
 Vercel의 GitHub 연결은 사용하지 않습니다. `main`에 합쳐지면 `.github/workflows/deploy.yml`이 배포합니다.
 
-- [ ] Vercel(`itwork-team2`)에서 토큰을 만들어 GitHub 레포의 Actions 시크릿 `VERCEL_TOKEN`으로 등록
-- [ ] Actions > "Vercel 배포" > Run workflow (첫 실행 때 `itwork` 프로젝트가 만들어짐)
-- [ ] Vercel 프로젝트의 Environment Variables에 `.env.example` 항목 등록 (`NEXT_PUBLIC_SITE_URL`은 배포 주소) 후 다시 실행
-- [ ] 배포 주소를 Supabase URL Configuration과 README에 추가
+- [x] Vercel(`itwork-team2`)에서 토큰을 만들어 GitHub 레포의 Actions 시크릿 `VERCEL_TOKEN`으로 등록
+- [x] Actions > "Vercel 배포" > Run workflow (첫 실행 때 `itwork` 프로젝트가 만들어짐)
+- [x] Vercel 프로젝트의 Environment Variables에 `.env.example` 항목 등록 (`NEXT_PUBLIC_SITE_URL`은 배포 주소) 후 다시 실행
+- [x] 배포 주소를 Supabase URL Configuration과 README에 추가
 
 ## 6. 팀 공유
 

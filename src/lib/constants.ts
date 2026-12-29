@@ -1,5 +1,5 @@
 // DB enum ↔ 화면 표시 이름. 화면에서 한글을 직접 쓰지 말고 여기서 가져다 쓰세요.
-export const SERVICE_NAME = "행사 매칭(가칭)";
+export const SERVICE_NAME = "잇워크";
 
 export const ROLE_LABEL = { client: "의뢰인", freelancer: "프리랜서" } as const;
 

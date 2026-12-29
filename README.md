@@ -1,8 +1,8 @@
-# 행사 매칭 플랫폼 (가칭)
+# 잇워크 (ItWork)
 
 예식장·기업행사·파티 등 **행사장**과 축가·연주·사회·DJ·음향 **프리랜서**를 연결하는 외주 매칭 플랫폼입니다.
 
-- 배포 주소: (Vercel 연결 후 기입)
+- 배포 주소: https://itwork-seven.vercel.app
 - 팀 노션: (링크 기입)
 - 기간: 2026.12.28 ~ 2027.01.28
 
@@ -19,8 +19,8 @@ Next.js 16 (App Router) · TypeScript · Tailwind CSS · Supabase (Auth, Postgre
 Node.js 22 버전을 사용합니다.
 
 ```bash
-git clone <레포 주소>
-cd <레포 폴더>
+git clone https://github.com/FORON0915/itwork.git
+cd itwork
 npm install
 cp .env.example .env.local   # 값은 팀장에게 받아서 채우기
 npm run dev                  # http://localhost:3000
