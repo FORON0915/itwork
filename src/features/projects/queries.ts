@@ -67,14 +67,14 @@ export async function getProjects(filter: ProjectFilter, page: number) {
   return { projects: data as Project[], total: count ?? 0 };
 }
 
-/** 내가 올린 프로젝트 전부, 행사일이 늦은 것부터. 지원자 수와 계약을 함께 */
+/** 내가 올린 프로젝트 전부, 행사일이 빠른 것부터(팀 규칙). 지원자 수와 계약을 함께 */
 export async function getMyProjects(clientId: string) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("projects")
     .select("*, applications(count), contracts(id, status)")
     .eq("client_id", clientId)
-    .order("event_start_at", { ascending: false })
+    .order("event_start_at")
     .order("id");
   if (error) throw error;
   return data as (Project & {
