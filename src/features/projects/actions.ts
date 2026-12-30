@@ -21,6 +21,7 @@ export async function saveProject(id: string | null, prev: FormState, formData: 
   const values = Object.fromEntries(
     FIELDS.map((name) => [name, String(formData.get(name) ?? "").replace(/\r\n/g, "\n").trim()]),
   ) as ProjectValues;
+  values.budget = values.budget.replace(/[,원\s]/g, "");
   const fail = (errors: FieldErrors, error = "") => ({ error, errors, values, tries: prev.tries + 1 });
   const saveFailed = () => fail({}, "저장하지 못했습니다. 의뢰인으로 로그인했는지, 모집중인지 확인해 주세요.");
 
@@ -37,7 +38,7 @@ export async function saveProject(id: string | null, prev: FormState, formData: 
         budget: String(current.budget),
       };
       // 잠긴 칸은 보내지지 않음. 다른 값이 왔다면 화면을 연 뒤에 지원자가 생긴 것
-      const changed = Object.entries(original).some(([name, value]) => formData.has(name) && formData.get(name) !== value);
+      const changed = Object.entries(original).some(([name, value]) => formData.has(name) && String(formData.get(name)).replace(/[,원\s]/g, "") !== value.replace(/\s/g, ""));
       Object.assign(values, original);
       if (changed) return fail({}, "방금 지원자가 생겨 일시와 예산은 바꿀 수 없어요. 확인하고 다시 저장해 주세요.");
     }

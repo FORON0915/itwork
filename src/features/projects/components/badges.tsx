@@ -8,11 +8,15 @@ const statusTone = {
   cancelled: "border-neutral-300 bg-white text-neutral-900",
 };
 
+export function StatusBadge({ status }: { status: Project["status"] }) {
+  return <span className={`inline-block ${badge} ${statusTone[status]}`}>{PROJECT_STATUS_LABEL[status]}</span>;
+}
+
 /** 모집 상태와 분야 표시. 목록과 상세에서 함께 씀 */
 export function ProjectBadges({ project }: { project: Pick<Project, "status" | "category"> }) {
   return (
     <span className="flex gap-2">
-      <span className={`${badge} ${statusTone[project.status]}`}>{PROJECT_STATUS_LABEL[project.status]}</span>
+      <StatusBadge status={project.status} />
       <span className={`${badge} border-neutral-300`}>{CATEGORY_LABEL[project.category]}</span>
     </span>
   );

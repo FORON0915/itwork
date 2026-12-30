@@ -35,7 +35,7 @@ export default async function Page({ params }: PageProps<"/projects/[id]">) {
           ))}
         </dl>
         <h2 className="mt-8 font-bold">상세 내용</h2>
-        <p className="mt-3 whitespace-pre-line break-words">{project.description}</p>
+        <p className="mt-3 whitespace-pre-line break-words text-sm leading-relaxed text-neutral-600">{project.description}</p>
       </div>
 
       <aside className="space-y-3 rounded-lg border border-neutral-200 p-5">
@@ -95,7 +95,7 @@ async function ApplyPanel({ project, viewer }: { project: Project; viewer: Await
       ) : (
         <>
           <Link href={viewer ? `/projects/${id}/apply` : "/login"} className={`${buttonStyle.primary} ${wide}`}>지원하기</Link>
-          <p className="text-sm text-neutral-600">금액은 지원할 때 직접 제안할 수 있어요.</p>
+          <p className="text-xs text-neutral-600">금액은 지원할 때 직접 제안할 수 있어요.</p>
         </>
       )}
     </>

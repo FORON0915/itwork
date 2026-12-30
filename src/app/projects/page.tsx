@@ -1,14 +1,12 @@
-import Form from "next/form";
 import Link from "next/link";
 import { buttonStyle, EmptyState } from "@/components/ui";
 import { ProjectBadges } from "@/features/projects/components/badges";
 import { MyProjects } from "@/features/projects/components/my-projects";
-import { SIDO } from "@/features/projects/format";
+import { Filters } from "@/features/projects/components/filters";
 import { getProjects, getViewer } from "@/features/projects/queries";
-import { CATEGORY_LABEL, PROJECT_STATUS_LABEL } from "@/lib/constants";
+import { CATEGORY_LABEL } from "@/lib/constants";
 import { formatPeriod, formatWon } from "@/lib/format";
 
-const input = "mt-1 block h-11 w-full min-w-0 rounded-lg border border-neutral-300 bg-white px-3 font-normal";
 const pill = "inline-flex min-h-10 items-center rounded-full border border-neutral-300 px-4 text-sm aria-[current=page]:border-neutral-900 aria-[current=page]:bg-neutral-900 aria-[current=page]:text-white";
 
 export default async function Page({ searchParams }: PageProps<"/projects">) {
@@ -18,7 +16,7 @@ export default async function Page({ searchParams }: PageProps<"/projects">) {
     return typeof value === "string" ? value.trim() : "";
   };
   const filter = {
-    category: read("category"), sido: read("sido"), from: read("from"),
+    category: read("category"), region: read("region"), from: read("from"),
     to: read("to"), status: read("status"), minBudget: read("minBudget"),
   };
   const page = /^[1-9]\d{0,2}$/.test(read("page")) ? Number(read("page")) : 1;
@@ -28,11 +26,7 @@ export default async function Page({ searchParams }: PageProps<"/projects">) {
 
   const header = (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold">프로젝트 찾기</h1>
-        {/* 상단 메뉴(공용 layout)에 "프로젝트 등록"이 생기면 지울 버튼 */}
-        {isClient && <Link href="/projects/new" className={buttonStyle.primary}>프로젝트 등록</Link>}
-      </div>
+      <h1 className="text-2xl font-bold">프로젝트 찾기</h1>
 
       {isClient && (
         <nav aria-label="보기" className="mt-6 flex flex-wrap gap-2">
@@ -76,36 +70,8 @@ export default async function Page({ searchParams }: PageProps<"/projects">) {
         ))}
       </nav>
 
-      {/* key: 필터 초기화를 누르면 입력칸도 비워지게 */}
-      <Form key={JSON.stringify(filter)} action="/projects" scroll={false} className="mt-4 grid gap-4 text-sm font-medium sm:grid-cols-2 lg:grid-cols-[1fr_2fr_1fr_1fr_auto] lg:items-end">
-        <input type="hidden" name="category" value={filter.category} />
-        <label>
-          지역
-          <select name="sido" defaultValue={filter.sido} className={input}>
-            <option value="">전체 지역</option>
-            {SIDO.map((sido) => <option key={sido}>{sido}</option>)}
-          </select>
-        </label>
-        <fieldset className="min-w-0">
-          <legend>행사 날짜</legend>
-          <div className="flex items-center gap-2">
-            <input name="from" type="date" aria-label="행사 날짜 부터" defaultValue={filter.from} className={input} />
-            <span className="mt-1">~</span>
-            <input name="to" type="date" aria-label="행사 날짜 까지" defaultValue={filter.to} className={input} />
-          </div>
-        </fieldset>
-        <label>
-          상태
-          <select name="status" defaultValue={filter.status || "open"} className={input}>
-            {Object.entries(PROJECT_STATUS_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
-        </label>
-        <label>
-          최소 예산 (원)
-          <input name="minBudget" type="number" min={1} max={2147483647} placeholder="전체" defaultValue={filter.minBudget} className={input} />
-        </label>
-        <button className={buttonStyle.primary}>찾기</button>
-      </Form>
+      {/* key: 주소의 조건이 바뀌면 입력칸도 다시 그림 */}
+      <Filters key={JSON.stringify(filter)} filter={filter} />
 
       {total === 0 ? (
         <div className="mt-8">
@@ -113,11 +79,11 @@ export default async function Page({ searchParams }: PageProps<"/projects">) {
         </div>
       ) : (
         <>
-          <div className="mt-8 flex justify-between text-sm text-neutral-600">
+          <div className="mt-6 flex justify-between text-sm text-neutral-600">
             <p>프로젝트 {total}개</p>
             <p>행사일 빠른순</p>
           </div>
-          <ul className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-5 grid gap-x-4 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
             {projects.map((project) => (
               <li key={project.id}>
                 <Link href={`/projects/${project.id}`} className="flex h-full flex-col rounded-lg border border-neutral-200 p-5 hover:border-neutral-900">
@@ -131,13 +97,11 @@ export default async function Page({ searchParams }: PageProps<"/projects">) {
             ))}
           </ul>
           {projects.length < total && (
-            <Link
-              href={{ pathname: "/projects", query: { ...filter, page: page + 1 } }}
-              scroll={false}
-              className={`${buttonStyle.secondary} mx-auto mt-8 flex w-fit`}
-            >
-              더 보기
-            </Link>
+            <div className="mt-8 flex justify-center">
+              <Link href={{ pathname: "/projects", query: { ...filter, page: page + 1 } }} scroll={false} className={buttonStyle.secondary}>
+                더 보기
+              </Link>
+            </div>
           )}
         </>
       )}

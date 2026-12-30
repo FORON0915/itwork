@@ -1,7 +1,8 @@
 import "server-only";
+import { cache } from "react";
 import { APPLICATION_STATUS_LABEL, CATEGORY_LABEL, CONTRACT_STATUS_LABEL, PROJECT_STATUS_LABEL, ROLE_LABEL } from "@/lib/constants";
 import { createClient } from "@/lib/supabase/server";
-import { parseKst, SIDO } from "./format";
+import { parseKst, SIDO, sigunguOf } from "./format";
 
 export type Category = keyof typeof CATEGORY_LABEL;
 
@@ -23,7 +24,7 @@ export type Project = {
 
 export type ProjectFilter = {
   category: string;
-  sido: string;
+  region: string;
   from: string;
   to: string;
   status: string;
@@ -50,10 +51,13 @@ export async function getProjects(filter: ProjectFilter, page: number) {
   const from = parseKst(`${filter.from}T00:00`);
   const to = parseKst(`${filter.to}T00:00`);
   const minBudget = Number(filter.minBudget);
+  const [sido, ...rest] = filter.region.split(" ");
+  const sigungu = rest.join(" ");
 
   if (status === "open") query = query.gt("event_start_at", new Date().toISOString());
   if (Object.hasOwn(CATEGORY_LABEL, filter.category)) query = query.eq("category", filter.category);
-  if (SIDO.includes(filter.sido)) query = query.eq("region_sido", filter.sido);
+  if (SIDO.includes(sido)) query = query.eq("region_sido", sido);
+  if (sigunguOf(sido).includes(sigungu)) query = query.eq("region_sigungu", sigungu);
   if (from) query = query.gte("event_start_at", from.toISOString());
   if (to) query = query.lt("event_start_at", new Date(to.getTime() + 24 * 60 * 60 * 1000).toISOString());
   if (Number.isInteger(minBudget) && minBudget > 0 && minBudget <= 2147483647) query = query.gte("budget", minBudget);
@@ -131,7 +135,7 @@ export async function getContractId(projectId: string) {
 }
 
 /** 지금 보는 사람. 로그인 전이면 null, 역할을 아직 안 골랐으면 role이 null */
-export async function getViewer() {
+export const getViewer = cache(async () => {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
   if (!auth) return null;
@@ -139,4 +143,4 @@ export async function getViewer() {
   const { data, error } = await supabase.from("profiles").select("role").eq("id", id).maybeSingle();
   if (error) throw error;
   return { id, role: (data?.role ?? null) as keyof typeof ROLE_LABEL | null };
-}
+});

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { buttonStyle, EmptyState } from "@/components/ui";
 import { formatPeriod } from "@/lib/format";
 import { getMyProjects } from "../queries";
-import { ProjectBadges } from "./badges";
+import { StatusBadge } from "./badges";
 
 /** 의뢰인이 올린 프로젝트 목록. 모집 상태에 따라 오른쪽 버튼이 달라짐 */
 export async function MyProjects({ clientId }: { clientId: string }) {
@@ -19,7 +19,7 @@ export async function MyProjects({ clientId }: { clientId: string }) {
         return (
           <li key={id} className="flex flex-col gap-4 rounded-lg border border-neutral-200 p-5 md:flex-row md:items-center md:justify-between">
             <div className="min-w-0">
-              <ProjectBadges project={project} />
+              <StatusBadge status={status} />
               <h2 className="mt-2 break-words font-bold">
                 <Link href={`/projects/${id}`} className="underline-offset-4 hover:underline">{project.title}</Link>
               </h2>

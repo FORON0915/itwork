@@ -7,12 +7,14 @@ import { CATEGORY_LABEL } from "@/lib/constants";
 import { saveProject, type FieldErrors, type ProjectValues } from "../actions";
 import { SIDO, sigunguOf } from "../format";
 import { CancelButton } from "./cancel-button";
+import { DateTimeInput, WonInput } from "./masked-inputs";
+import { SelectBox } from "./select-box";
 
 const EMPTY: ProjectValues = {
   title: "", category: "", event_start_at: "", event_end_at: "",
   region_sido: "", region_sigungu: "", venue_name: "", budget: "", description: "",
 };
-const input = "mt-1 block w-full min-w-0 rounded-lg border border-neutral-300 bg-white px-3 py-2.5 font-normal aria-invalid:border-red-700 disabled:bg-neutral-100 disabled:text-neutral-500";
+const input = "mt-2 block w-full min-w-0 rounded-lg border border-neutral-300 bg-white px-4 py-3 text-base font-normal aria-invalid:border-red-700";
 const hint = "mt-1 block text-xs font-normal text-neutral-600";
 
 type Props = { id?: string | null; initial?: ProjectValues; locked?: boolean };
@@ -22,7 +24,7 @@ export function ProjectForm({ id = null, initial = EMPTY, locked = false }: Prop
   const [state, action, pending] = useActionState(saveProject.bind(null, id), { error: "", errors: {}, values: initial, tries: 0 });
 
   return (
-    <div className="mt-6 max-w-2xl">
+    <div className="mt-6 max-w-[40rem]">
       {/* key: 저장에 실패하면 적었던 값으로 입력칸을 다시 그림 */}
       <form key={state.tries} id="project-form" action={action} noValidate className="space-y-5 text-sm font-medium">
         <Fields values={state.values} errors={state.errors} locked={locked} />
@@ -61,38 +63,37 @@ function Fields({ values, errors, locked }: { values: ProjectValues; errors: Fie
       </label>
       <label className="block">
         분야
-        <select {...invalid("category")} defaultValue={values.category} className={input}>
+        <SelectBox {...invalid("category")} defaultValue={values.category}>
           <option value="">분야를 선택해 주세요</option>
           {Object.entries(CATEGORY_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select>
+        </SelectBox>
         {error("category")}
       </label>
-      {locked && <p className="rounded-lg bg-neutral-100 px-4 py-3 font-normal">지원자가 있어서 행사 일시와 예산은 바꿀 수 없어요.</p>}
       <div className="grid gap-5 sm:grid-cols-2">
         <label className="block">
           행사 시작
-          <input {...invalid("event_start_at")} type="datetime-local" disabled={locked} defaultValue={values.event_start_at} className={input} />
+          <DateTimeInput {...invalid("event_start_at")} disabled={locked} defaultValue={values.event_start_at} />
           {error("event_start_at")}
         </label>
         <label className="block">
           행사 종료
-          <input {...invalid("event_end_at")} type="datetime-local" disabled={locked} defaultValue={values.event_end_at} className={input} />
+          <DateTimeInput {...invalid("event_end_at")} disabled={locked} defaultValue={values.event_end_at} />
           {error("event_end_at")}
         </label>
         <label className="block">
           시·도
-          <select {...invalid("region_sido")} value={sido} onChange={(e) => setSido(e.target.value)} className={input}>
+          <SelectBox {...invalid("region_sido")} value={sido} onChange={(e) => setSido(e.target.value)}>
             <option value="">선택</option>
             {SIDO.map((name) => <option key={name}>{name}</option>)}
-          </select>
+          </SelectBox>
           {error("region_sido")}
         </label>
         <label className="block">
           시·군·구
-          <select key={sido} {...invalid("region_sigungu")} defaultValue={values.region_sigungu} className={input}>
+          <SelectBox key={sido} {...invalid("region_sigungu")} defaultValue={values.region_sigungu}>
             <option value="">선택</option>
             {sigunguOf(sido).map((name) => <option key={name}>{name}</option>)}
-          </select>
+          </SelectBox>
           {error("region_sigungu")}
         </label>
       </div>
@@ -102,8 +103,9 @@ function Fields({ values, errors, locked }: { values: ProjectValues; errors: Fie
       </label>
       <label className="block">
         예산
-        <input {...invalid("budget")} type="number" inputMode="numeric" disabled={locked} placeholder="원 단위로 입력해 주세요" defaultValue={values.budget} className={input} />
+        <WonInput {...invalid("budget")} disabled={locked} placeholder="원 단위로 입력해 주세요" defaultValue={values.budget} />
         <span className={hint}>지원자는 이 금액을 참고해 금액을 제안합니다.</span>
+        {locked && <span className={hint}>지원자가 있어서 행사 일시와 예산은 바꿀 수 없어요.</span>}
         {error("budget")}
       </label>
       <label className="block">
