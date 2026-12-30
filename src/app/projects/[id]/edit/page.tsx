@@ -1,14 +1,15 @@
 import { notFound, redirect } from "next/navigation";
 import { ProjectForm } from "@/features/projects/components/project-form";
 import { toKstInput } from "@/features/projects/format";
-import { countApplications, getProject, getViewer } from "@/features/projects/queries";
+import { countApplications, getProject } from "@/features/projects/queries";
+import { requireMe } from "@/lib/auth";
 
 export default async function Page({ params }: PageProps<"/projects/[id]/edit">) {
   const { id } = await params;
-  const [project, viewer] = await Promise.all([getProject(id), getViewer()]);
+  const project = await getProject(id);
   if (!project) notFound();
-  if (!viewer) redirect("/login");
-  if (viewer.id !== project.client_id || project.status !== "open") redirect(`/projects/${id}`);
+  const me = await requireMe();
+  if (me.id !== project.client_id || project.status !== "open") redirect(`/projects/${id}`);
 
   const locked = (await countApplications(id)) > 0;
 

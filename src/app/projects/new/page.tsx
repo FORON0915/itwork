@@ -1,12 +1,10 @@
 import { redirect } from "next/navigation";
 import { ProjectForm } from "@/features/projects/components/project-form";
-import { getViewer } from "@/features/projects/queries";
+import { requireMe } from "@/lib/auth";
 
 export default async function Page() {
-  const viewer = await getViewer();
-  if (!viewer) redirect("/login");
-  if (!viewer.role) redirect("/onboarding");
-  if (viewer.role !== "client") redirect("/projects");
+  const me = await requireMe();
+  if (me.role !== "client") redirect("/projects");
 
   return (
     <section>

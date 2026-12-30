@@ -1,6 +1,5 @@
 import "server-only";
-import { cache } from "react";
-import { APPLICATION_STATUS_LABEL, CATEGORY_LABEL, CONTRACT_STATUS_LABEL, PROJECT_STATUS_LABEL, ROLE_LABEL } from "@/lib/constants";
+import { APPLICATION_STATUS_LABEL, CATEGORY_LABEL, CONTRACT_STATUS_LABEL, PROJECT_STATUS_LABEL } from "@/lib/constants";
 import { createClient } from "@/lib/supabase/server";
 import { parseKst, SIDO, sigunguOf } from "./format";
 
@@ -133,14 +132,3 @@ export async function getContractId(projectId: string) {
   if (error) throw error;
   return (data?.id ?? null) as string | null;
 }
-
-/** 지금 보는 사람. 로그인 전이면 null, 역할을 아직 안 골랐으면 role이 null */
-export const getViewer = cache(async () => {
-  const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getClaims();
-  if (!auth) return null;
-  const id = auth.claims.sub;
-  const { data, error } = await supabase.from("profiles").select("role").eq("id", id).maybeSingle();
-  if (error) throw error;
-  return { id, role: (data?.role ?? null) as keyof typeof ROLE_LABEL | null };
-});

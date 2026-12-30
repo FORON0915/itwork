@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { buttonStyle } from "@/components/ui";
+import { buttonStyle, Card } from "@/components/ui";
 import { ProjectBadges } from "@/features/projects/components/badges";
-import { countApplications, getContractId, getMyApplicationStatus, getProject, getViewer, type Project } from "@/features/projects/queries";
+import { countApplications, getContractId, getMyApplicationStatus, getProject, type Project } from "@/features/projects/queries";
+import { getViewer } from "@/lib/auth";
 import { APPLICATION_STATUS_LABEL } from "@/lib/constants";
 import { formatDate, formatPeriod, formatWon } from "@/lib/format";
 
@@ -26,22 +27,30 @@ export default async function Page({ params }: PageProps<"/projects/[id]">) {
         <ProjectBadges project={project} />
         <h1 className="mt-3 break-words text-2xl font-bold">{project.title}</h1>
         <p className="mt-2 text-sm text-neutral-600">{project.client.display_name} · {formatDate(project.created_at)} 등록</p>
-        <dl className="mt-6 space-y-3 rounded-lg border border-neutral-200 p-5 text-sm">
-          {rows.map(([name, value]) => (
-            <div key={name} className="grid grid-cols-[6rem_minmax(0,1fr)] gap-x-4">
-              <dt className="text-neutral-600">{name}</dt>
-              <dd className="break-words">{value}</dd>
-            </div>
-          ))}
-        </dl>
+        <div className="mt-6">
+          <Card>
+            <dl className="space-y-3 text-sm">
+              {rows.map(([name, value]) => (
+                <div key={name} className="grid grid-cols-[6rem_minmax(0,1fr)] gap-x-4">
+                  <dt className="text-neutral-600">{name}</dt>
+                  <dd className="break-words">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </Card>
+        </div>
         <h2 className="mt-8 font-bold">상세 내용</h2>
         <p className="mt-3 whitespace-pre-line break-words text-sm leading-relaxed text-neutral-600">{project.description}</p>
       </div>
 
-      <aside className="space-y-3 rounded-lg border border-neutral-200 p-5">
-        {viewer?.id === project.client_id
-          ? <OwnerPanel project={project} />
-          : <ApplyPanel project={project} viewer={viewer} />}
+      <aside>
+        <Card>
+          <div className="space-y-3">
+            {viewer?.id === project.client_id
+              ? <OwnerPanel project={project} />
+              : <ApplyPanel project={project} viewer={viewer} />}
+          </div>
+        </Card>
       </aside>
     </article>
   );

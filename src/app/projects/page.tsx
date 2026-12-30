@@ -3,7 +3,8 @@ import { buttonStyle, EmptyState } from "@/components/ui";
 import { ProjectBadges } from "@/features/projects/components/badges";
 import { MyProjects } from "@/features/projects/components/my-projects";
 import { Filters } from "@/features/projects/components/filters";
-import { getProjects, getViewer } from "@/features/projects/queries";
+import { getProjects } from "@/features/projects/queries";
+import { getViewer } from "@/lib/auth";
 import { CATEGORY_LABEL } from "@/lib/constants";
 import { formatPeriod, formatWon } from "@/lib/format";
 
