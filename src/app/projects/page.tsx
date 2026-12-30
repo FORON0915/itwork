@@ -1,10 +1,18 @@
 import Form from "next/form";
 import Link from "next/link";
-import { formatDateTime, formatWon, SIDO } from "@/features/projects/format";
-import { getProjects } from "@/features/projects/queries";
+import { buttonStyle, EmptyState } from "@/components/ui";
+import { SIDO } from "@/features/projects/format";
+import { getProjects, getViewer } from "@/features/projects/queries";
 import { CATEGORY_LABEL, PROJECT_STATUS_LABEL } from "@/lib/constants";
+import { formatPeriod, formatWon } from "@/lib/format";
 
-const input = "mt-1 block w-full rounded-lg border border-neutral-400 bg-white px-3 py-2";
+const input = "mt-1 block h-11 w-full min-w-0 rounded-lg border border-neutral-300 bg-white px-3 font-normal";
+const badge = "rounded border px-2 py-0.5 text-xs font-medium";
+const statusTone = {
+  open: "border-neutral-900 bg-neutral-900 text-white",
+  closed: "border-neutral-200 bg-neutral-200 text-neutral-700",
+  cancelled: "border-neutral-300 bg-white text-neutral-900",
+};
 
 export default async function Page({ searchParams }: PageProps<"/projects">) {
   const params = await searchParams;
@@ -17,75 +25,84 @@ export default async function Page({ searchParams }: PageProps<"/projects">) {
     to: read("to"), status: read("status"), minBudget: read("minBudget"),
   };
   const page = /^[1-9]\d{0,2}$/.test(read("page")) ? Number(read("page")) : 1;
-  const { projects, total } = await getProjects(filter, page);
+  const [{ projects, total }, viewer] = await Promise.all([getProjects(filter, page), getViewer()]);
+  const categories = [["", "전체"], ...Object.entries(CATEGORY_LABEL)];
 
   return (
     <section>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-bold">프로젝트 찾기</h1>
-        <Link href="/projects/new" className="rounded-lg bg-neutral-900 px-5 py-3 text-white">프로젝트 등록</Link>
+        {/* 상단 메뉴(공용 layout)에 "프로젝트 등록"이 생기면 지울 버튼 */}
+        {viewer?.role === "client" && <Link href="/projects/new" className={buttonStyle.primary}>프로젝트 등록</Link>}
       </div>
 
+      <nav aria-label="분야" className="mt-6 flex flex-wrap gap-2">
+        {categories.map(([value, label]) => (
+          <Link
+            key={value || "all"}
+            href={{ pathname: "/projects", query: { ...filter, category: value } }}
+            scroll={false}
+            aria-current={filter.category === value ? "page" : undefined}
+            className="inline-flex min-h-10 items-center rounded-full border border-neutral-300 px-4 text-sm aria-[current=page]:border-neutral-900 aria-[current=page]:bg-neutral-900 aria-[current=page]:text-white"
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
+
       {/* key: 필터 초기화를 누르면 입력칸도 비워지게 */}
-      <Form key={JSON.stringify(filter)} action="/projects" className="mt-6 grid gap-4 rounded-xl bg-neutral-100 p-5 sm:grid-cols-3">
-        <label className="text-sm font-medium">
-          분야
-          <select name="category" defaultValue={filter.category} className={input}>
-            <option value="">전체</option>
-            {Object.entries(CATEGORY_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
-        </label>
-        <label className="text-sm font-medium">
+      <Form key={JSON.stringify(filter)} action="/projects" scroll={false} className="mt-4 grid gap-4 text-sm font-medium sm:grid-cols-2 lg:grid-cols-[1fr_2fr_1fr_1fr_auto] lg:items-end">
+        <input type="hidden" name="category" value={filter.category} />
+        <label>
           지역
           <select name="sido" defaultValue={filter.sido} className={input}>
-            <option value="">전체</option>
+            <option value="">전체 지역</option>
             {SIDO.map((sido) => <option key={sido}>{sido}</option>)}
           </select>
         </label>
-        <label className="text-sm font-medium">
+        <fieldset className="min-w-0">
+          <legend>행사 날짜</legend>
+          <div className="flex items-center gap-2">
+            <input name="from" type="date" aria-label="행사 날짜 부터" defaultValue={filter.from} className={input} />
+            <span className="mt-1">~</span>
+            <input name="to" type="date" aria-label="행사 날짜 까지" defaultValue={filter.to} className={input} />
+          </div>
+        </fieldset>
+        <label>
           상태
           <select name="status" defaultValue={filter.status || "open"} className={input}>
             {Object.entries(PROJECT_STATUS_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </label>
-        <label className="text-sm font-medium">
-          행사 날짜 (부터)
-          <input name="from" type="date" defaultValue={filter.from} className={input} />
-        </label>
-        <label className="text-sm font-medium">
-          행사 날짜 (까지)
-          <input name="to" type="date" defaultValue={filter.to} className={input} />
-        </label>
-        <label className="text-sm font-medium">
+        <label>
           최소 예산 (원)
-          <input name="minBudget" type="number" min={1} max={2147483647} placeholder="300000" defaultValue={filter.minBudget} className={input} />
+          <input name="minBudget" type="number" min={1} max={2147483647} placeholder="전체" defaultValue={filter.minBudget} className={input} />
         </label>
-        <div className="flex items-center gap-4 sm:col-span-3">
-          <button className="rounded-lg bg-neutral-900 px-6 py-2.5 text-white">찾기</button>
-          <Link href="/projects" className="underline underline-offset-4">필터 초기화</Link>
-        </div>
+        <button className={buttonStyle.primary}>찾기</button>
       </Form>
 
       {total === 0 ? (
-        <div className="py-16 text-center">
-          <p className="text-neutral-600">조건에 맞는 프로젝트가 없어요</p>
-          <Link href="/projects" className="mt-4 inline-block rounded-lg border border-neutral-400 px-5 py-2.5">필터 초기화</Link>
+        <div className="mt-8">
+          <EmptyState title="조건에 맞는 프로젝트가 없어요" href="/projects" action="필터 초기화" />
         </div>
       ) : (
         <>
-          <p className="mt-8 text-neutral-600">프로젝트 {total}개</p>
+          <div className="mt-8 flex justify-between text-sm text-neutral-600">
+            <p>프로젝트 {total}개</p>
+            <p>행사일 빠른순</p>
+          </div>
           <ul className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {projects.map((project) => (
               <li key={project.id}>
-                <Link href={`/projects/${project.id}`} className="flex h-full flex-col rounded-xl border border-neutral-300 p-5 hover:border-neutral-900">
-                  <span className="flex items-center gap-2 text-sm">
-                    <span className="rounded bg-neutral-200 px-2 py-0.5 font-medium">{PROJECT_STATUS_LABEL[project.status]}</span>
-                    <span className="text-neutral-600">{CATEGORY_LABEL[project.category]}</span>
+                <Link href={`/projects/${project.id}`} className="flex h-full flex-col rounded-lg border border-neutral-200 p-5 hover:border-neutral-900">
+                  <span className="flex gap-2">
+                    <span className={`${badge} ${statusTone[project.status]}`}>{PROJECT_STATUS_LABEL[project.status]}</span>
+                    <span className={`${badge} border-neutral-300`}>{CATEGORY_LABEL[project.category]}</span>
                   </span>
                   <strong className="mt-3 break-words text-lg leading-snug">{project.title}</strong>
-                  <span className="mt-2 text-neutral-600">{formatDateTime(project.event_start_at)}</span>
-                  <span className="text-neutral-600">{project.region_sido} {project.region_sigungu}</span>
-                  <strong className="mt-auto pt-4 text-lg">{formatWon(project.budget)}</strong>
+                  <span className="mt-2 text-sm text-neutral-600">{formatPeriod(project.event_start_at, project.event_end_at)}</span>
+                  <span className="text-sm text-neutral-600">{project.region_sido} {project.region_sigungu}</span>
+                  <span className="mt-auto pt-4 text-sm text-neutral-600">예산 <strong className="text-lg text-neutral-900">{formatWon(project.budget)}</strong></span>
                 </Link>
               </li>
             ))}
@@ -94,7 +111,7 @@ export default async function Page({ searchParams }: PageProps<"/projects">) {
             <Link
               href={{ pathname: "/projects", query: { ...filter, page: page + 1 } }}
               scroll={false}
-              className="mx-auto mt-8 block w-fit rounded-lg border border-neutral-400 px-8 py-3"
+              className={`${buttonStyle.secondary} mx-auto mt-8 flex w-fit`}
             >
               더 보기
             </Link>

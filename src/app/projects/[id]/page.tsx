@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { RemoveButton } from "@/features/projects/components/remove-button";
-import { formatDateTime, formatWon } from "@/features/projects/format";
+import { formatDateTime, formatWon } from "@/lib/format";
 import { countApplications, getProject, getViewer } from "@/features/projects/queries";
 import { CATEGORY_LABEL, PROJECT_STATUS_LABEL } from "@/lib/constants";
 

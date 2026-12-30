@@ -4,15 +4,6 @@ export const SIDO = [
   "강원", "충북", "충남", "전북", "전남", "경북", "경남", "제주",
 ];
 
-const dateTime = new Intl.DateTimeFormat("ko-KR", {
-  timeZone: "Asia/Seoul", year: "numeric", month: "long", day: "numeric",
-  weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
-});
-
-export const formatDateTime = (iso: string) => dateTime.format(new Date(iso));
-
-export const formatWon = (amount: number) => `${amount.toLocaleString("ko-KR")}원`;
-
 /** 입력칸 값(2027-02-20T13:00)을 한국 시간으로 읽기. 잘못된 값이면 null */
 export function parseKst(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
