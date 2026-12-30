@@ -1,8 +1,7 @@
 import { notFound, redirect } from "next/navigation";
-import { CancelButton } from "@/features/projects/components/cancel-button";
 import { ProjectForm } from "@/features/projects/components/project-form";
 import { toKstInput } from "@/features/projects/format";
-import { getProject, getViewer } from "@/features/projects/queries";
+import { countApplications, getProject, getViewer } from "@/features/projects/queries";
 
 export default async function Page({ params }: PageProps<"/projects/[id]/edit">) {
   const { id } = await params;
@@ -11,11 +10,15 @@ export default async function Page({ params }: PageProps<"/projects/[id]/edit">)
   if (!viewer) redirect("/login");
   if (viewer.id !== project.client_id || project.status !== "open") redirect(`/projects/${id}`);
 
+  const locked = (await countApplications(id)) > 0;
+
   return (
     <section>
       <h1 className="text-2xl font-bold">프로젝트 수정</h1>
+      <p className="mt-2 text-sm text-neutral-600">모집 중일 때만 수정할 수 있어요.</p>
       <ProjectForm
         id={id}
+        locked={locked}
         initial={{
           title: project.title,
           category: project.category,
@@ -28,9 +31,6 @@ export default async function Page({ params }: PageProps<"/projects/[id]/edit">)
           description: project.description,
         }}
       />
-      <div className="mt-6">
-        <CancelButton id={id} />
-      </div>
     </section>
   );
 }
