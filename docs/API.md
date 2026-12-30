@@ -37,3 +37,7 @@
 | `getViewer` | `src/lib/auth.ts` | 공용 | - | `id`와 `role`, 로그인 전이면 `null` | 지금 보는 사람 |
 | `saveProject` | `src/features/projects/actions.ts` | C 프로젝트 | 프로젝트 id(등록이면 `null`), 폼 값 | 성공하면 상세로 이동, 실패하면 오류 문구 | 등록과 수정 |
 | `cancelProject` | `src/features/projects/actions.ts` | C 프로젝트 | 프로젝트 id | 성공하면 상세로 이동, 실패하면 오류 문구 | 지원서가 있을 때 모집 취소 |
+| `login` | `src/features/auth/actions.ts` | B 회원 | 이메일, 비밀번호, 돌아갈 주소 | 성공하면 보던 화면이나 목록으로, 역할이 없으면 `/onboarding`으로 이동. 실패하면 오류 문구 | 이메일 로그인 |
+| `signup` | `src/features/auth/actions.ts` | B 회원 | 이메일, 비밀번호, 비밀번호 확인 | 성공하면 `/onboarding`으로 이동, 이메일 인증이 켜져 있으면 안내 문구 | 회원가입 |
+| `logout` | `src/features/auth/actions.ts` | B 회원 | - | 첫 화면으로 이동 | 로그아웃 |
+| `saveOnboarding` | `src/features/auth/actions.ts` | B 회원 | 역할, 활동 이름, (프리랜서만) 분야·지역·희망 금액·소개 | 성공하면 목록으로 이동, 실패하면 오류 문구 | 역할은 저장 후 변경 불가 |
