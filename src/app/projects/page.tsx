@@ -1,19 +1,13 @@
 import Form from "next/form";
 import Link from "next/link";
 import { buttonStyle, EmptyState } from "@/components/ui";
+import { ProjectBadges } from "@/features/projects/components/badges";
 import { SIDO } from "@/features/projects/format";
 import { getProjects, getViewer } from "@/features/projects/queries";
 import { CATEGORY_LABEL, PROJECT_STATUS_LABEL } from "@/lib/constants";
 import { formatPeriod, formatWon } from "@/lib/format";
 
 const input = "mt-1 block h-11 w-full min-w-0 rounded-lg border border-neutral-300 bg-white px-3 font-normal";
-const badge = "rounded border px-2 py-0.5 text-xs font-medium";
-const statusTone = {
-  open: "border-neutral-900 bg-neutral-900 text-white",
-  closed: "border-neutral-200 bg-neutral-200 text-neutral-700",
-  cancelled: "border-neutral-300 bg-white text-neutral-900",
-};
-
 export default async function Page({ searchParams }: PageProps<"/projects">) {
   const params = await searchParams;
   const read = (name: string) => {
@@ -95,10 +89,7 @@ export default async function Page({ searchParams }: PageProps<"/projects">) {
             {projects.map((project) => (
               <li key={project.id}>
                 <Link href={`/projects/${project.id}`} className="flex h-full flex-col rounded-lg border border-neutral-200 p-5 hover:border-neutral-900">
-                  <span className="flex gap-2">
-                    <span className={`${badge} ${statusTone[project.status]}`}>{PROJECT_STATUS_LABEL[project.status]}</span>
-                    <span className={`${badge} border-neutral-300`}>{CATEGORY_LABEL[project.category]}</span>
-                  </span>
+                  <ProjectBadges project={project} />
                   <strong className="mt-3 break-words text-lg leading-snug">{project.title}</strong>
                   <span className="mt-2 text-sm text-neutral-600">{formatPeriod(project.event_start_at, project.event_end_at)}</span>
                   <span className="text-sm text-neutral-600">{project.region_sido} {project.region_sigungu}</span>

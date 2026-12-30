@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { CancelButton } from "@/features/projects/components/cancel-button";
 import { ProjectForm } from "@/features/projects/components/project-form";
 import { toKstInput } from "@/features/projects/format";
 import { getProject, getViewer } from "@/features/projects/queries";
@@ -27,6 +28,9 @@ export default async function Page({ params }: PageProps<"/projects/[id]/edit">)
           description: project.description,
         }}
       />
+      <div className="mt-6">
+        <CancelButton id={id} />
+      </div>
     </section>
   );
 }

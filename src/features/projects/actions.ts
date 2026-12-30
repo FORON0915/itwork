@@ -51,17 +51,6 @@ export async function saveProject(id: string | null, _prev: FormState, formData:
   redirect(`/projects/${data.id}`);
 }
 
-/** 지원서가 없으면 삭제. 있으면 DB가 막으므로 취소로 안내 */
-export async function deleteProject(id: string): Promise<string> {
-  const supabase = await createClient();
-  const { data, error } = await supabase.from("projects").delete().eq("id", id).select("id");
-  if (error?.code === "23503") return "방금 지원자가 생겨 삭제할 수 없습니다. 새로고침한 뒤 모집을 취소해 주세요.";
-  if (error || !data.length) return "삭제하지 못했습니다. 모집중인 내 프로젝트만 삭제할 수 있습니다.";
-
-  revalidatePath("/projects");
-  redirect("/projects");
-}
-
 /** 모집 취소. 대기 중 지원서 거절과 알림은 DB가 자동으로 처리 */
 export async function cancelProject(id: string): Promise<string> {
   const supabase = await createClient();

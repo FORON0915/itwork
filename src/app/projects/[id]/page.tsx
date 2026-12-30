@@ -1,68 +1,103 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { RemoveButton } from "@/features/projects/components/remove-button";
-import { formatDateTime, formatWon } from "@/lib/format";
-import { countApplications, getProject, getViewer } from "@/features/projects/queries";
-import { CATEGORY_LABEL, PROJECT_STATUS_LABEL } from "@/lib/constants";
+import { buttonStyle } from "@/components/ui";
+import { ProjectBadges } from "@/features/projects/components/badges";
+import { countApplications, getContractId, getMyApplicationStatus, getProject, getViewer, type Project } from "@/features/projects/queries";
+import { APPLICATION_STATUS_LABEL } from "@/lib/constants";
+import { formatDate, formatPeriod, formatWon } from "@/lib/format";
+
+const wide = "w-full";
 
 export default async function Page({ params }: PageProps<"/projects/[id]">) {
   const { id } = await params;
   const [project, viewer] = await Promise.all([getProject(id), getViewer()]);
   if (!project) notFound();
 
-  const isOwner = viewer?.id === project.client_id;
-  const isOpen = project.status === "open";
-  const canApply = isOpen && viewer?.role !== "client" && new Date(project.event_start_at) > new Date();
-  const applications = isOwner ? await countApplications(id) : 0;
-
-  const details = [
-    ["카테고리", CATEGORY_LABEL[project.category]],
-    ["행사 시작", formatDateTime(project.event_start_at)],
-    ["행사 끝", formatDateTime(project.event_end_at)],
+  const rows = [
+    ["행사 일시", formatPeriod(project.event_start_at, project.event_end_at)],
     ["지역", `${project.region_sido} ${project.region_sigungu}`],
     ["행사장", project.venue_name ?? "미정"],
-    ["올린 사람", project.client.display_name],
+    ["예산", formatWon(project.budget)],
   ];
 
   return (
-    <article>
-      <span className="rounded bg-neutral-200 px-2.5 py-1 text-sm font-medium">{PROJECT_STATUS_LABEL[project.status]}</span>
-      <h1 className="mt-3 break-words text-2xl font-bold">{project.title}</h1>
-
-      <div className="mt-6 grid items-start gap-8 md:grid-cols-[1fr_18rem]">
-        <div className="min-w-0">
-          <dl className="grid grid-cols-[6rem_1fr] gap-y-3 border-y border-neutral-200 py-5">
-            {details.map(([name, value]) => (
-              <div key={name} className="contents">
-                <dt className="text-neutral-600">{name}</dt>
-                <dd className="min-w-0 break-words">{value}</dd>
-              </div>
-            ))}
-          </dl>
-          <h2 className="mt-6 text-lg font-bold">설명</h2>
-          <p className="mt-2 whitespace-pre-line break-words">{project.description}</p>
-        </div>
-
-        <aside className="space-y-3 rounded-xl bg-neutral-100 p-5">
-          <p className="text-sm text-neutral-600">예산</p>
-          <p className="text-2xl font-bold">{formatWon(project.budget)}</p>
-          {canApply && (
-            <Link href={`/projects/${id}/apply`} className="block rounded-lg bg-neutral-900 px-4 py-3 text-center text-white">지원하기</Link>
-          )}
-          {isOwner && (
-            <Link href={`/projects/${id}/applications`} className="block rounded-lg bg-neutral-900 px-4 py-3 text-center text-white">
-              지원자 {applications}명 보기
-            </Link>
-          )}
-          {isOwner && isOpen && (
-            <>
-              <Link href={`/projects/${id}/edit`} className="block rounded-lg border border-neutral-400 px-4 py-2.5 text-center">수정</Link>
-              <RemoveButton id={id} hasApplications={applications > 0} />
-            </>
-          )}
-        </aside>
+    <article className="grid items-start gap-8 md:grid-cols-[minmax(0,1fr)_18rem]">
+      <div className="min-w-0">
+        <ProjectBadges project={project} />
+        <h1 className="mt-3 break-words text-2xl font-bold">{project.title}</h1>
+        <p className="mt-2 text-sm text-neutral-600">{project.client.display_name} · {formatDate(project.created_at)} 등록</p>
+        <dl className="mt-6 space-y-3 rounded-lg border border-neutral-200 p-5 text-sm">
+          {rows.map(([name, value]) => (
+            <div key={name} className="grid grid-cols-[6rem_minmax(0,1fr)] gap-x-4">
+              <dt className="text-neutral-600">{name}</dt>
+              <dd className="break-words">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <h2 className="mt-8 font-bold">상세 내용</h2>
+        <p className="mt-3 whitespace-pre-line break-words">{project.description}</p>
       </div>
-      <Link href="/projects" className="mt-8 inline-block underline underline-offset-4">목록으로</Link>
+
+      <aside className="space-y-3 rounded-lg border border-neutral-200 p-5">
+        {viewer?.id === project.client_id
+          ? <OwnerPanel project={project} />
+          : <ApplyPanel project={project} viewer={viewer} />}
+      </aside>
     </article>
+  );
+}
+
+/** 글을 올린 본인: 지원자 관리 */
+async function OwnerPanel({ project }: { project: Project }) {
+  const { id, status } = project;
+  const [count, contractId] = await Promise.all([
+    countApplications(id),
+    status === "closed" ? getContractId(id) : null,
+  ]);
+
+  return (
+    <>
+      <p className="text-sm text-neutral-600">지원자</p>
+      <p className="text-2xl font-bold">{count}명</p>
+      {status !== "cancelled" && (
+        <Link href={`/projects/${id}/applications`} className={`${buttonStyle.primary} ${wide}`}>지원자 보기</Link>
+      )}
+      {status === "open" && <Link href={`/projects/${id}/edit`} className={`${buttonStyle.secondary} ${wide}`}>수정하기</Link>}
+      {contractId && <Link href={`/contracts/${contractId}`} className={`${buttonStyle.secondary} ${wide}`}>계약 보기</Link>}
+    </>
+  );
+}
+
+/** 그 밖의 사람: 지원하기. 다른 의뢰인에게는 버튼 없음 */
+async function ApplyPanel({ project, viewer }: { project: Project; viewer: Awaited<ReturnType<typeof getViewer>> }) {
+  const { id, status } = project;
+  const mine = viewer?.role === "freelancer" ? await getMyApplicationStatus(id, viewer.id) : null;
+  const blocked =
+    status === "cancelled" ? "모집이 취소된 프로젝트예요."
+    : status === "closed" ? "모집이 마감됐어요."
+    : new Date(project.event_start_at) <= new Date() ? "행사가 이미 시작돼 지원할 수 없어요."
+    : "";
+
+  return (
+    <>
+      <p className="text-sm text-neutral-600">의뢰인 예산</p>
+      <p className="text-2xl font-bold">{formatWon(project.budget)}</p>
+      {viewer?.role === "client" ? null : mine ? (
+        <>
+          <p className="text-sm">내 지원 상태: <strong>{APPLICATION_STATUS_LABEL[mine]}</strong></p>
+          <Link href="/applications" className={`${buttonStyle.secondary} ${wide}`}>내 지원 보기</Link>
+        </>
+      ) : blocked ? (
+        <>
+          <button disabled className={`${buttonStyle.primary} ${wide}`}>지원하기</button>
+          <p className="text-sm text-neutral-600">{blocked}</p>
+        </>
+      ) : (
+        <>
+          <Link href={viewer ? `/projects/${id}/apply` : "/login"} className={`${buttonStyle.primary} ${wide}`}>지원하기</Link>
+          <p className="text-sm text-neutral-600">금액은 지원할 때 직접 제안할 수 있어요.</p>
+        </>
+      )}
+    </>
   );
 }

@@ -1,5 +1,5 @@
 import "server-only";
-import { CATEGORY_LABEL, PROJECT_STATUS_LABEL, ROLE_LABEL } from "@/lib/constants";
+import { APPLICATION_STATUS_LABEL, CATEGORY_LABEL, PROJECT_STATUS_LABEL, ROLE_LABEL } from "@/lib/constants";
 import { createClient } from "@/lib/supabase/server";
 import { parseKst, SIDO } from "./format";
 
@@ -18,6 +18,7 @@ export type Project = {
   budget: number;
   description: string;
   status: keyof typeof PROJECT_STATUS_LABEL;
+  created_at: string;
 };
 
 export type ProjectFilter = {
@@ -84,6 +85,33 @@ export async function countApplications(projectId: string) {
     .eq("project_id", projectId);
   if (error) throw error;
   return count ?? 0;
+}
+
+/** 내가 이 프로젝트에 낸 지원서의 상태. 안 냈으면 null */
+export async function getMyApplicationStatus(projectId: string, userId: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("applications")
+    .select("status")
+    .eq("project_id", projectId)
+    .eq("freelancer_id", userId)
+    .maybeSingle();
+  if (error) throw error;
+  return (data?.status ?? null) as keyof typeof APPLICATION_STATUS_LABEL | null;
+}
+
+/** 이 프로젝트의 살아 있는 계약. 당사자만 조회됨(RLS) */
+export async function getContractId(projectId: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("contracts")
+    .select("id")
+    .eq("project_id", projectId)
+    .neq("status", "cancelled")
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  return (data?.id ?? null) as string | null;
 }
 
 /** 지금 보는 사람. 로그인 전이면 null, 역할을 아직 안 골랐으면 role이 null */
