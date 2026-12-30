@@ -2,12 +2,15 @@ import Form from "next/form";
 import Link from "next/link";
 import { buttonStyle, EmptyState } from "@/components/ui";
 import { ProjectBadges } from "@/features/projects/components/badges";
+import { MyProjects } from "@/features/projects/components/my-projects";
 import { SIDO } from "@/features/projects/format";
 import { getProjects, getViewer } from "@/features/projects/queries";
 import { CATEGORY_LABEL, PROJECT_STATUS_LABEL } from "@/lib/constants";
 import { formatPeriod, formatWon } from "@/lib/format";
 
 const input = "mt-1 block h-11 w-full min-w-0 rounded-lg border border-neutral-300 bg-white px-3 font-normal";
+const pill = "inline-flex min-h-10 items-center rounded-full border border-neutral-300 px-4 text-sm aria-[current=page]:border-neutral-900 aria-[current=page]:bg-neutral-900 aria-[current=page]:text-white";
+
 export default async function Page({ searchParams }: PageProps<"/projects">) {
   const params = await searchParams;
   const read = (name: string) => {
@@ -19,16 +22,45 @@ export default async function Page({ searchParams }: PageProps<"/projects">) {
     to: read("to"), status: read("status"), minBudget: read("minBudget"),
   };
   const page = /^[1-9]\d{0,2}$/.test(read("page")) ? Number(read("page")) : 1;
-  const [{ projects, total }, viewer] = await Promise.all([getProjects(filter, page), getViewer()]);
+  const viewer = await getViewer();
+  const isClient = viewer?.role === "client";
+  const mine = isClient && read("tab") === "mine";
+
+  const header = (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-2xl font-bold">프로젝트 찾기</h1>
+        {/* 상단 메뉴(공용 layout)에 "프로젝트 등록"이 생기면 지울 버튼 */}
+        {isClient && <Link href="/projects/new" className={buttonStyle.primary}>프로젝트 등록</Link>}
+      </div>
+
+      {isClient && (
+        <nav aria-label="보기" className="mt-6 flex flex-wrap gap-2">
+          {([["전체 프로젝트", "/projects", !mine], ["내가 등록한 프로젝트", "/projects?tab=mine", mine]] as const).map(([label, href, active]) => (
+            <Link key={href} href={href} aria-current={active ? "page" : undefined} className={pill}>{label}</Link>
+          ))}
+        </nav>
+      )}
+    </>
+  );
+
+  if (mine) {
+    return (
+      <section>
+        {header}
+        <div className="mt-6">
+          <MyProjects clientId={viewer.id} />
+        </div>
+      </section>
+    );
+  }
+
+  const { projects, total } = await getProjects(filter, page);
   const categories = [["", "전체"], ...Object.entries(CATEGORY_LABEL)];
 
   return (
     <section>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold">프로젝트 찾기</h1>
-        {/* 상단 메뉴(공용 layout)에 "프로젝트 등록"이 생기면 지울 버튼 */}
-        {viewer?.role === "client" && <Link href="/projects/new" className={buttonStyle.primary}>프로젝트 등록</Link>}
-      </div>
+      {header}
 
       <nav aria-label="분야" className="mt-6 flex flex-wrap gap-2">
         {categories.map(([value, label]) => (
@@ -37,7 +69,7 @@ export default async function Page({ searchParams }: PageProps<"/projects">) {
             href={{ pathname: "/projects", query: { ...filter, category: value } }}
             scroll={false}
             aria-current={filter.category === value ? "page" : undefined}
-            className="inline-flex min-h-10 items-center rounded-full border border-neutral-300 px-4 text-sm aria-[current=page]:border-neutral-900 aria-[current=page]:bg-neutral-900 aria-[current=page]:text-white"
+            className={pill}
           >
             {label}
           </Link>
