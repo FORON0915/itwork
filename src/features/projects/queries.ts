@@ -21,38 +21,45 @@ export type Project = {
 };
 
 export type ProjectFilter = {
-  q: string;
   category: string;
   sido: string;
   from: string;
   to: string;
+  status: string;
   minBudget: string;
 };
 
-/** 모집중이고 아직 시작하지 않은 프로젝트를 행사가 가까운 순서로. 잘못된 조건은 무시 */
-export async function getProjects(filter: ProjectFilter) {
+const PAGE_SIZE = 12;
+
+/**
+ * 행사일이 빠른 순서로 12개씩 page번째까지. 잘못된 조건은 무시.
+ * 상태를 안 고르면 모집중이고, 모집중은 아직 시작하지 않은 행사만
+ */
+export async function getProjects(filter: ProjectFilter, page: number) {
   const supabase = await createClient();
+  const status = Object.hasOwn(PROJECT_STATUS_LABEL, filter.status) ? filter.status : "open";
   let query = supabase
     .from("projects")
-    .select("*")
-    .eq("status", "open")
-    .gt("event_start_at", new Date().toISOString())
-    .order("event_start_at");
+    .select("*", { count: "exact" })
+    .eq("status", status)
+    .order("event_start_at")
+    .order("id")
+    .limit(page * PAGE_SIZE);
 
   const from = parseKst(`${filter.from}T00:00`);
   const to = parseKst(`${filter.to}T00:00`);
   const minBudget = Number(filter.minBudget);
 
-  if (filter.q) query = query.ilike("title", `%${filter.q.replace(/[\\%_]/g, "\\$&")}%`);
+  if (status === "open") query = query.gt("event_start_at", new Date().toISOString());
   if (Object.hasOwn(CATEGORY_LABEL, filter.category)) query = query.eq("category", filter.category);
   if (SIDO.includes(filter.sido)) query = query.eq("region_sido", filter.sido);
   if (from) query = query.gte("event_start_at", from.toISOString());
   if (to) query = query.lt("event_start_at", new Date(to.getTime() + 24 * 60 * 60 * 1000).toISOString());
-  if (Number.isSafeInteger(minBudget) && minBudget > 0 && minBudget <= 2147483647) query = query.gte("budget", minBudget);
+  if (Number.isInteger(minBudget) && minBudget > 0 && minBudget <= 2147483647) query = query.gte("budget", minBudget);
 
-  const { data, error } = await query;
+  const { data, count, error } = await query;
   if (error) throw error;
-  return data as Project[];
+  return { projects: data as Project[], total: count ?? 0 };
 }
 
 /** 프로젝트 하나와 올린 사람 이름. 없으면 null */
