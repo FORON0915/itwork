@@ -2,11 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { requireMe } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { requireMe } from "./queries";
-import { errorText, isUuid, UNKNOWN_ERROR, validateApply, type ApplyErrors, type ApplyValues } from "./rules";
+import { checkMessage, errorText, isUuid, UNKNOWN_ERROR, validateApply, type ApplyErrors, type ApplyValues } from "./rules";
 
-export type ApplyState = { values: ApplyValues; errors: ApplyErrors; error?: string };
+export type ApplyState = { values: ApplyValues; errors: ApplyErrors; error?: string; closed?: boolean };
 export type ActionState = { error?: string };
 
 /** 지원하기. 실패하면 입력한 내용을 그대로 돌려줌 */
@@ -26,22 +26,22 @@ export async function applyAction(projectId: string, _prev: ApplyState, formData
     const text: Record<string, string> = {
       "23505": "이미 지원한 프로젝트예요.",
       "23503": "프리랜서 프로필을 먼저 작성해 주세요.",
-      "42501": "모집이 끝났거나 행사 날짜가 지난 프로젝트예요.",
+      "42501": "방금 모집이 마감됐어요.",
     };
-    return { values, errors: {}, error: text[error.code] ?? UNKNOWN_ERROR };
+    return { values, errors: {}, error: text[error.code] ?? UNKNOWN_ERROR, closed: error.code === "42501" };
   }
   revalidatePath("/", "layout");
   redirect("/applications?applied=1");
 }
 
-/** 지원 철회. 검토중인 내 지원서만 */
-export async function withdrawAction(applicationId: string): Promise<ActionState> {
+/** 검토중인 내 지원서만 바꿈. 금액은 DB 권한으로도 막혀 있음 */
+async function updatePending(applicationId: string, values: { message: string } | { status: "withdrawn" }): Promise<ActionState> {
   if (!isUuid(applicationId)) return { error: UNKNOWN_ERROR };
   const me = await requireMe();
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("applications")
-    .update({ status: "withdrawn" })
+    .update(values)
     .eq("id", applicationId)
     .eq("freelancer_id", me.id)
     .eq("status", "pending")
@@ -50,6 +50,18 @@ export async function withdrawAction(applicationId: string): Promise<ActionState
   if (data.length === 0) return { error: errorText("APPLICATION_NOT_PENDING") };
   revalidatePath("/", "layout");
   return {};
+}
+
+/** 지원 메시지 수정 */
+export async function updateMessageAction(applicationId: string, text: string): Promise<ActionState> {
+  const message = text.trim();
+  const error = checkMessage(message);
+  return error ? { error } : updatePending(applicationId, { message });
+}
+
+/** 지원 철회 */
+export async function withdrawAction(applicationId: string): Promise<ActionState> {
+  return updatePending(applicationId, { status: "withdrawn" });
 }
 
 type RpcName = "accept_application" | "reject_application" | "complete_contract" | "cancel_contract";

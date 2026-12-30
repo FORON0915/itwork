@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { buttonStyle, Card, EmptyState, StatusBadge } from "@/components/ui";
 import { acceptAction, rejectAction } from "@/features/applications/actions";
 import { ConfirmButton } from "@/features/applications/components/confirm-button";
-import { buttonStyle, Card, EmptyState, StatusBadge } from "@/features/applications/components/ui";
-import { getProject, getProjectApplications, requireMe } from "@/features/applications/queries";
-import { formatWon } from "@/features/applications/rules";
-import { APPLICATION_STATUS_LABEL, PROJECT_STATUS_LABEL } from "@/lib/constants";
+import { getProject, getProjectApplications } from "@/features/applications/queries";
+import { requireMe } from "@/lib/auth";
+import { APPLICATION_STATUS_LABEL, CATEGORY_LABEL } from "@/lib/constants";
+import { formatWon } from "@/lib/format";
 
 export const metadata: Metadata = { title: "지원자 목록" };
 
@@ -19,45 +20,60 @@ export default async function ProjectApplicationsPage({ params }: PageProps<"/pr
 
   return (
     <section className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">지원자 목록</h1>
-        <p className="mt-1">
-          <Link href={`/projects/${id}`} className="underline underline-offset-4">{project.title}</Link>
-        </p>
-        <p className="mt-1 text-neutral-600">
-          {PROJECT_STATUS_LABEL[project.status]}, 예산 {formatWon(project.budget)}, 지원 {applications.length}명
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold">지원자 {applications.length}명</h1>
+          <p className="mt-2 text-neutral-600">
+            <Link href={`/projects/${id}`} className="underline-offset-4 hover:underline">{project.title}</Link> · 예산 {formatWon(project.budget)}
+          </p>
+        </div>
+        {contractId && <Link href={`/contracts/${contractId}`} className={buttonStyle.secondary}>계약 보기</Link>}
       </div>
-      {contractId && <Link href={`/contracts/${contractId}`} className={buttonStyle.primary}>계약 보기</Link>}
-      {applications.length === 0 && <EmptyState title="아직 지원자가 없어요." />}
-      <ul className="space-y-4">
+      {applications.length === 0 && <EmptyState title="아직 지원자가 없어요. 지원이 오면 알림으로 알려드려요." />}
+      <ul className="space-y-6">
         {applications.map((a) => (
           <li key={a.id}>
             <Card>
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <h2 className="text-lg font-bold">{a.name}</h2>
-                  <p className="text-neutral-600">
-                    {a.rating ? `별점 ${a.rating.avg_rating} (평가 ${a.rating.review_count}개)` : "아직 받은 평가가 없어요"}
-                  </p>
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-full bg-neutral-200 text-neutral-600">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="size-6">
+                      <circle cx="12" cy="8.5" r="3.5" />
+                      <path d="M5.5 19c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5" />
+                    </svg>
+                  </span>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="font-bold">{a.name}</h2>
+                      <StatusBadge status={a.status} label={APPLICATION_STATUS_LABEL[a.status]} />
+                    </div>
+                    <p className="mt-1 text-sm text-neutral-600">
+                      {[
+                        a.rating ? `★ ${a.rating.avg_rating} (${a.rating.review_count})` : "아직 평가 없음",
+                        a.categories.map((c) => CATEGORY_LABEL[c]).join(", "),
+                      ].filter(Boolean).join(" · ")}
+                    </p>
+                  </div>
                 </div>
-                <StatusBadge status={a.status} label={APPLICATION_STATUS_LABEL[a.status]} />
+                <div className="shrink-0 text-right">
+                  <p className="text-xs text-neutral-600">제안 금액</p>
+                  <strong className="text-lg">{formatWon(a.proposed_pay)}</strong>
+                </div>
               </div>
-              <p className="mt-3">제안 금액 <strong>{formatWon(a.proposed_pay)}</strong></p>
-              <p className="mt-3 break-words whitespace-pre-wrap">{a.message}</p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <Link href={`/freelancers/${a.freelancer_id}`} className={buttonStyle.secondary}>프로필 보기</Link>
+              <p className="mt-4 text-sm break-words whitespace-pre-wrap text-neutral-700">{a.message}</p>
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+                <Link href={`/freelancers/${a.freelancer_id}`} className="inline-flex min-h-11 items-center text-sm font-medium underline-offset-4 hover:underline">프로필 보기</Link>
                 {a.status === "pending" && project.status === "open" && (
-                  <>
+                  <div className="flex gap-2">
                     <ConfirmButton
-                      action={rejectAction.bind(null, a.id)} label="거절" title={`${a.name}님의 지원을 거절할까요?`}
-                      description="거절하면 되돌릴 수 없어요."
+                      action={rejectAction.bind(null, a.id)} label="거절" title="지원을 거절할까요?"
+                      description="거절하면 되돌릴 수 없고, 지원자에게 알림이 갑니다."
                     />
                     <ConfirmButton
-                      variant="primary" action={acceptAction.bind(null, a.id)} label="수락" title={`${a.name}님을 수락할까요?`}
-                      description={`${formatWon(a.proposed_pay)}에 계약이 만들어지고 모집이 마감돼요. 검토중인 다른 지원자는 자동으로 거절돼요.`}
+                      variant="primary" action={acceptAction.bind(null, a.id)} label="수락" title={`${a.name} 님을 수락할까요?`}
+                      description={`${formatWon(a.proposed_pay)}으로 계약이 만들어지고, 다른 지원자는 모두 자동으로 거절됩니다.`}
                     />
-                  </>
+                  </div>
                 )}
               </div>
             </Card>

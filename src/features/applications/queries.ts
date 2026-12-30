@@ -1,9 +1,8 @@
 import "server-only";
-import { cache } from "react";
-import { redirect } from "next/navigation";
+import type { Me } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { isUuid } from "./rules";
-import type { Application, Contract, Me, Project } from "./types";
+import type { Application, Category, Contract, Payment, Project, Review } from "./types";
 
 const PROJECT_COLUMNS =
   "id, client_id, title, category, event_start_at, event_end_at, region_sido, region_sigungu, venue_name, budget, status";
@@ -15,17 +14,6 @@ function must<T>({ data, error }: { data: T; error: { message: string } | null }
   if (error) throw new Error(error.message);
   return data;
 }
-
-/** 로그인한 사람. 비로그인은 로그인으로, 역할을 아직 안 고른 사람은 가입 마무리로 보냄 */
-export const requireMe = cache(async (): Promise<Me> => {
-  const supabase = await createClient();
-  const { data } = await supabase.auth.getClaims();
-  const id = data?.claims.sub;
-  if (!id) redirect("/login");
-  const profile = must(await supabase.from("profiles").select("id, role").eq("id", id).maybeSingle());
-  if (!profile) redirect("/onboarding");
-  return profile as Me;
-});
 
 export async function getProject(id: string): Promise<Project | null> {
   if (!isUuid(id)) return null;
@@ -91,20 +79,29 @@ export async function getProjectApplications(projectId: string) {
     await supabase.from("applications").select(APPLICATION_COLUMNS).eq("project_id", projectId).order("created_at"),
   ) as Application[];
   const ids = applications.map((a) => a.freelancer_id);
-  const [names, ratings, contract] = await Promise.all([
+  const [names, profiles, ratings, contract] = await Promise.all([
     getNameMap(ids),
+    ids.length
+      ? supabase.from("freelancer_profiles").select("profile_id, categories").in("profile_id", ids).then(must)
+      : Promise.resolve([]),
     ids.length
       ? supabase.from("profile_ratings").select("profile_id, avg_rating, review_count").in("profile_id", ids).then(must)
       : Promise.resolve([]),
     supabase.from("contracts").select("id").eq("project_id", projectId).neq("status", "cancelled").maybeSingle().then(must),
   ]);
+  const categoryMap = new Map((profiles as { profile_id: string; categories: Category[] }[]).map((p) => [p.profile_id, p.categories]));
   const ratingMap = new Map(
     (ratings as { profile_id: string; avg_rating: number; review_count: number }[]).map((r) => [r.profile_id, r]),
   );
   return {
     contractId: (contract as { id: string } | null)?.id,
     applications: applications
-      .map((a) => ({ ...a, name: names.get(a.freelancer_id) ?? "알 수 없음", rating: ratingMap.get(a.freelancer_id) }))
+      .map((a) => ({
+        ...a,
+        name: names.get(a.freelancer_id) ?? "알 수 없음",
+        categories: categoryMap.get(a.freelancer_id) ?? [],
+        rating: ratingMap.get(a.freelancer_id),
+      }))
       .sort((a, b) => Number(b.status === "pending") - Number(a.status === "pending")),
   };
 }
@@ -119,14 +116,21 @@ export async function getMyContracts(me: Me) {
   const contracts = must(
     await supabase.from("contracts").select(CONTRACT_COLUMNS).order("created_at", { ascending: false }),
   ) as Contract[];
-  const [projects, names] = await Promise.all([
+  const completed = contracts.filter((c) => c.status === "completed").map((c) => c.id);
+  const [projects, names, reviews] = await Promise.all([
     getProjectMap(contracts.map((c) => c.project_id)),
     getNameMap(contracts.map((c) => counterpartId(c, me))),
+    completed.length
+      ? supabase.from("reviews").select("contract_id").eq("reviewer_id", me.id).in("contract_id", completed).then(must)
+      : Promise.resolve([]),
   ]);
+  const reviewed = new Set((reviews as { contract_id: string }[]).map((r) => r.contract_id));
   return contracts.map((c) => ({
     ...c,
     project: projects.get(c.project_id),
     counterpart: names.get(counterpartId(c, me)) ?? "알 수 없음",
+    isClient: c.client_id === me.id,
+    reviewed: reviewed.has(c.id),
   }));
 }
 
@@ -135,17 +139,24 @@ export async function getContract(id: string, me: Me) {
   const supabase = await createClient();
   const contract = must(await supabase.from("contracts").select(CONTRACT_COLUMNS).eq("id", id).maybeSingle()) as Contract | null;
   if (!contract) return null;
-  const [project, names, review] = await Promise.all([
+  const [project, names, payment, reviews] = await Promise.all([
     getProject(contract.project_id),
-    getNameMap([counterpartId(contract, me)]),
-    supabase.from("reviews").select("id").eq("contract_id", id).eq("reviewer_id", me.id).maybeSingle().then(must),
+    getNameMap([contract.client_id, contract.freelancer_id]),
+    supabase.from("payments").select("amount, method, approved_at").eq("contract_id", id).eq("status", "done").maybeSingle().then(must),
+    supabase.from("reviews").select("reviewer_id, rating, comment").eq("contract_id", id).then(must),
   ]);
+  const isClient = contract.client_id === me.id;
+  const clientName = names.get(contract.client_id) ?? "알 수 없음";
+  const freelancerName = names.get(contract.freelancer_id) ?? "알 수 없음";
   return {
     ...contract,
     project,
-    counterpartId: counterpartId(contract, me),
-    counterpart: names.get(counterpartId(contract, me)) ?? "알 수 없음",
-    isClient: contract.client_id === me.id,
-    reviewed: review !== null,
+    isClient,
+    clientName,
+    freelancerName,
+    counterpart: isClient ? freelancerName : clientName,
+    payment: payment as Payment | null,
+    myReview: (reviews as Review[]).find((r) => r.reviewer_id === me.id),
+    receivedReview: (reviews as Review[]).find((r) => r.reviewer_id !== me.id),
   };
 }

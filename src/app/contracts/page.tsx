@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Card, EmptyState, StatusBadge, StatusTabs } from "@/features/applications/components/ui";
-import { getMyContracts, requireMe } from "@/features/applications/queries";
-import { formatDateTime, formatWon } from "@/features/applications/rules";
+import { buttonStyle, EmptyState, ListRow, StatusBadge, StatusTabs } from "@/components/ui";
+import { getMyContracts } from "@/features/applications/queries";
+import { projectPeriod } from "@/features/applications/rules";
 import type { ContractStatus } from "@/features/applications/types";
+import { requireMe } from "@/lib/auth";
 import { CONTRACT_STATUS_LABEL } from "@/lib/constants";
+import { formatWon } from "@/lib/format";
 
 export const metadata: Metadata = { title: "내 계약" };
+
+const TAB_LABEL = { ...CONTRACT_STATUS_LABEL, pending_payment: "결제 대기" };
 
 export default async function ContractsPage({ searchParams }: PageProps<"/contracts">) {
   const { status } = await searchParams;
@@ -19,29 +23,22 @@ export default async function ContractsPage({ searchParams }: PageProps<"/contra
     <section className="space-y-6">
       <h1 className="text-2xl font-bold">내 계약</h1>
       {contracts.length === 0 ? (
-        <EmptyState
-          title={me.role === "client" ? "아직 계약이 없어요. 지원자를 수락하면 여기에 나타나요." : "아직 계약이 없어요. 지원이 수락되면 여기에 나타나요."}
-          href="/projects" action="프로젝트 보기"
-        />
+        <EmptyState title="아직 계약이 없어요" href="/projects" action="프로젝트 찾기" />
       ) : (
         <>
-          <StatusTabs path="/contracts" labels={CONTRACT_STATUS_LABEL} items={contracts} current={current} />
+          <StatusTabs path="/contracts" labels={TAB_LABEL} current={current} />
           {shown.length === 0 && <EmptyState title="이 상태의 계약이 없어요." href="/contracts" action="전체 보기" />}
-          <ul className="space-y-4">
+          <ul className="space-y-6">
             {shown.map((c) => (
               <li key={c.id}>
-                <Card>
-                  <div className="flex items-start justify-between gap-3">
-                    <h2 className="text-lg font-bold">
-                      <Link href={`/contracts/${c.id}`} className="underline-offset-4 hover:underline">{c.project?.title}</Link>
-                    </h2>
-                    <StatusBadge status={c.status} label={CONTRACT_STATUS_LABEL[c.status]} />
-                  </div>
-                  {c.project && <p className="mt-1 text-neutral-600">{formatDateTime(c.project.event_start_at)}</p>}
-                  <p className="mt-3">
-                    {c.client_id === me.id ? "프리랜서" : "의뢰인"} {c.counterpart}, 계약 금액 <strong>{formatWon(c.amount)}</strong>
-                  </p>
-                </Card>
+                <ListRow
+                  badge={<StatusBadge status={c.status} label={CONTRACT_STATUS_LABEL[c.status]} />}
+                  title={c.project?.title} href={`/contracts/${c.id}`}
+                  detail={[c.counterpart, c.project && projectPeriod(c.project)].filter(Boolean).join(" · ")}
+                  amount={formatWon(c.amount)}
+                >
+                  <RowAction {...c} />
+                </ListRow>
               </li>
             ))}
           </ul>
@@ -49,4 +46,17 @@ export default async function ContractsPage({ searchParams }: PageProps<"/contra
       )}
     </section>
   );
+}
+
+/** 지금 할 일이 있으면 그 버튼, 없으면 계약 보기 */
+function RowAction({ id, status, isClient, reviewed }: { id: string; status: ContractStatus; isClient: boolean; reviewed: boolean }) {
+  if (status === "pending_payment") {
+    return isClient ? (
+      <Link href={`/contracts/${id}/pay`} className={buttonStyle.primary}>결제하기</Link>
+    ) : (
+      <span className="text-sm text-neutral-600">의뢰인 결제를 기다리는 중</span>
+    );
+  }
+  if (status === "completed" && !reviewed) return <Link href={`/contracts/${id}/review`} className={buttonStyle.secondary}>평가하기</Link>;
+  return <Link href={`/contracts/${id}`} className={buttonStyle.secondary}>계약 보기</Link>;
 }

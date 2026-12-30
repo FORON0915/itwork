@@ -1,16 +1,14 @@
-import type { APPLICATION_STATUS_LABEL, CATEGORY_LABEL, CONTRACT_STATUS_LABEL, PROJECT_STATUS_LABEL, ROLE_LABEL } from "@/lib/constants";
+import type { APPLICATION_STATUS_LABEL, CATEGORY_LABEL, CONTRACT_STATUS_LABEL, PROJECT_STATUS_LABEL } from "@/lib/constants";
 
-export type Role = keyof typeof ROLE_LABEL;
+export type Category = keyof typeof CATEGORY_LABEL;
 export type ApplicationStatus = keyof typeof APPLICATION_STATUS_LABEL;
 export type ContractStatus = keyof typeof CONTRACT_STATUS_LABEL;
-
-export type Me = { id: string; role: Role };
 
 export type Project = {
   id: string;
   client_id: string;
   title: string;
-  category: keyof typeof CATEGORY_LABEL;
+  category: Category;
   event_start_at: string;
   event_end_at: string;
   region_sido: string;
@@ -40,3 +38,6 @@ export type Contract = {
   status: ContractStatus;
   created_at: string;
 };
+
+export type Payment = { amount: number; method: string | null; approved_at: string | null };
+export type Review = { reviewer_id: string; rating: number; comment: string | null };

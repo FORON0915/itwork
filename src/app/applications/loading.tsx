@@ -1,1 +1,1 @@
-export { ListSkeleton as default } from "@/features/applications/components/ui";
+export { ListSkeleton as default } from "@/components/ui";

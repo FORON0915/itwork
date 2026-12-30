@@ -1,4 +1,6 @@
 // 화면과 서버가 함께 쓰는 규칙과 문구. DB에 접근하지 않습니다.
+import { formatPeriod, formatWon } from "@/lib/format";
+import type { Project } from "./types";
 
 export const MESSAGE_MAX = 2000;
 export const PAY_MAX = 100_000_000;
@@ -6,14 +8,20 @@ export const PAY_MAX = 100_000_000;
 export type ApplyValues = { message: string; pay: string };
 export type ApplyErrors = Partial<Record<keyof ApplyValues, string>>;
 
+/** 지원 메시지 검사. 지원할 때와 고칠 때 같은 규칙을 씀 */
+export function checkMessage(message: string): string | undefined {
+  if (!message) return "지원 메시지를 입력해 주세요.";
+  if ([...message].length > MESSAGE_MAX) return `지원 메시지는 ${MESSAGE_MAX.toLocaleString("ko-KR")}자까지 쓸 수 있어요.`;
+}
+
 export function validateApply(values: ApplyValues): { errors: ApplyErrors; message: string; pay: number } {
   const errors: ApplyErrors = {};
   const message = values.message.trim();
+  const messageError = checkMessage(message);
   const payText = values.pay.replace(/[,\s]/g, "");
   const pay = /^\d+$/.test(payText) ? Number(payText) : NaN;
 
-  if (!message) errors.message = "지원 메시지를 입력해 주세요.";
-  else if ([...message].length > MESSAGE_MAX) errors.message = `지원 메시지는 ${MESSAGE_MAX.toLocaleString("ko-KR")}자까지 쓸 수 있어요.`;
+  if (messageError) errors.message = messageError;
 
   if (!payText) errors.pay = "제안 금액을 입력해 주세요.";
   else if (Number.isNaN(pay)) errors.pay = "제안 금액은 숫자만 입력해 주세요.";
@@ -37,15 +45,12 @@ export function errorText(code: string) {
   return ERROR_TEXT[code] ?? UNKNOWN_ERROR;
 }
 
-export function formatWon(amount: number) {
-  return `${amount.toLocaleString("ko-KR")}원`;
+export function projectPeriod(project: Project) {
+  return formatPeriod(project.event_start_at, project.event_end_at);
 }
 
-const dateFormat = new Intl.DateTimeFormat("ko-KR", {
-  timeZone: "Asia/Seoul", year: "numeric", month: "long", day: "numeric", weekday: "short", hour: "numeric", minute: "2-digit",
-});
-export function formatDateTime(iso: string) {
-  return dateFormat.format(new Date(iso));
+export function projectRegion(project: Project) {
+  return `${project.region_sido} ${project.region_sigungu}`;
 }
 
 /** 행사 시작 시각이 지났는지 */
