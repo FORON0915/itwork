@@ -31,4 +31,10 @@
 
 | 이름 | 파일 | 담당 | 입력 | 결과 | 설명 |
 |---|---|---|---|---|---|
-| | | | | | |
+| `getProjects` | `src/features/projects/queries.ts` | C 프로젝트 | 검색 조건 (`q`, `category`, `sido`, `from`, `to`, `minBudget`) | 프로젝트 배열 | 모집중이고 시작 전인 것만, 행사가 가까운 순서 |
+| `getProject` | `src/features/projects/queries.ts` | C 프로젝트 | 프로젝트 id | 프로젝트와 올린 사람 이름, 없으면 `null` | 상세·수정 화면 |
+| `countApplications` | `src/features/projects/queries.ts` | C 프로젝트 | 프로젝트 id | 지원서 수 | 올린 본인만 셀 수 있음 |
+| `getViewer` | `src/features/projects/queries.ts` | C 프로젝트 | - | `id`와 `role`, 로그인 전이면 `null` | 지금 보는 사람 |
+| `saveProject` | `src/features/projects/actions.ts` | C 프로젝트 | 프로젝트 id(등록이면 `null`), 폼 값 | 성공하면 상세로 이동, 실패하면 오류 문구 | 등록과 수정 |
+| `deleteProject` | `src/features/projects/actions.ts` | C 프로젝트 | 프로젝트 id | 성공하면 목록으로 이동, 실패하면 오류 문구 | 지원서가 없을 때만 삭제 |
+| `cancelProject` | `src/features/projects/actions.ts` | C 프로젝트 | 프로젝트 id | 성공하면 상세로 이동, 실패하면 오류 문구 | 지원서가 있을 때 모집 취소 |
